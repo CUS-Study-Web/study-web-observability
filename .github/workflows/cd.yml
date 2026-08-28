@@ -40,6 +40,8 @@ jobs:
           echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"
 
       - name: Copy Permanent Files to Server
+        env:
+          OBSERVABILITY_ENV_CONTENT: ${{ secrets.OBSERVABILITY_ENV_FILE }}
         run: |
           echo "Copy service file..."
           cp gitops-manifests/service/study-web-observability.service ~/.config/systemd/user/
@@ -52,6 +54,8 @@ jobs:
           cp -r observability-manifests/alloy ~/.config/systemd/user/git-ops/
           cp -r observability-manifests/grafana ~/.config/systemd/user/git-ops/
           cp -r observability-manifests/prometheus ~/.config/systemd/user/git-ops/
+          echo "Copy observability env file..."
+          printf "%s" "$OBSERVABILITY_ENV_CONTENT" > ~/.config/systemd/user/git-ops/observability.env
 
       - name: Deploy Observability Service
         working-directory: gitops-manifests
