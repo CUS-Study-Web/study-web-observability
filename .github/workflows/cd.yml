@@ -1,0 +1,50 @@
+name: Study Web Observability CD flow
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: obs-deploy
+  cancel-in-progress: false
+ 
+env:
+  GITOPS_REPO: CUS-Study-Web/study-web-gitops
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  deploy:
+    name: Deploy Observability
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout GitOps Manifests
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.GITOPS_REPO }}
+          path: gitops-manifests
+          ref: main
+
+      - name: Setup Rootless Podman Environment
+        run: |
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"
+
+      - name: Copy Permanent Files to Server
+        run: |
+          echo "Copy service file..."
+          cp service/study-web-observability.service ~/.config/systemd/user/
+
+          echo "Copy compose files..."
+          cp compose/docker.observability.compose.yml ~/.config/systemd/user/git-ops/
+
+      - name: Deploy Observability Service
+        working-directory: gitops-manifests
+        env:
+          RUNNER_TRACKING_ID: ""
+        run: |
+          make observability
