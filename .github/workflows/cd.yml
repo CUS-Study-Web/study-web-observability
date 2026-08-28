@@ -19,6 +19,11 @@ jobs:
     runs-on: self-hosted
 
     steps:
+      - name: Checkout Observability Repo
+        uses: actions/checkout@v4
+        with:
+          path: observability-manifests
+
       - name: Checkout GitOps Manifests
         uses: actions/checkout@v4
         with:
@@ -35,13 +40,18 @@ jobs:
           echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"
 
       - name: Copy Permanent Files to Server
-        working-directory: gitops-manifests
         run: |
           echo "Copy service file..."
-          cp service/study-web-observability.service ~/.config/systemd/user/
+          cp gitops-manifests/service/study-web-observability.service ~/.config/systemd/user/
 
           echo "Copy compose files..."
-          cp compose/docker.observability.compose.yml ~/.config/systemd/user/git-ops/
+          cp gitops-manifests/compose/docker.observability.compose.yml ~/.config/systemd/user/git-ops/
+          
+          echo "Copy observability config folders..."
+          cp -r observability-manifests/loki ~/.config/systemd/user/git-ops/
+          cp -r observability-manifests/alloy ~/.config/systemd/user/git-ops/
+          cp -r observability-manifests/grafana ~/.config/systemd/user/git-ops/
+          cp -r observability-manifests/prometheus ~/.config/systemd/user/git-ops/
 
       - name: Deploy Observability Service
         working-directory: gitops-manifests
