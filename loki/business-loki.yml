@@ -21,6 +21,7 @@ common:
       secret_access_key: "${LOKI_S3_SECRET_KEY}"
       region: "${LOKI_S3_REGION}"
       insecure: ${LOKI_S3_INSECURE}
+      s3forcepathstyle: true
 
 schema_config:
   configs:
