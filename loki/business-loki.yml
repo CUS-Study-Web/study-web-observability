@@ -12,6 +12,7 @@ common:
     instance_addr: "${LOKI_INSTANCE_ADDR}"
     kvstore:
       store: "${LOKI_RING_KVSTORE}"
+    zone_awareness_enabled: false
 
   storage:
     s3:
