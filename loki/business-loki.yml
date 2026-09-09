@@ -7,27 +7,26 @@ server:
 common:
   path_prefix: "${LOKI_PATH_PREFIX}"
   replication_factor: ${LOKI_REPLICATION_FACTOR}
+
   ring:
     instance_addr: "${LOKI_INSTANCE_ADDR}"
     kvstore:
       store: "${LOKI_RING_KVSTORE}"
 
-storage_config:
-  use_thanos_objstore: true
-  object_store:
+  storage:
     s3:
-      bucket_name: "${LOKI_S3_BUCKET}"
       endpoint: "${LOKI_STORAGE_HOST_ENDPOINT}"
-      region: "${LOKI_S3_REGION}"
+      bucketnames: "${LOKI_S3_BUCKET}"
       access_key_id: "${LOKI_S3_ACCESS_KEY}"
       secret_access_key: "${LOKI_S3_SECRET_KEY}"
+      region: "${LOKI_S3_REGION}"
       insecure: ${LOKI_S3_INSECURE}
 
 schema_config:
   configs:
     - from: "${LOKI_SCHEMA_START_DATE}"
       store: "${LOKI_STORE_TYPE}"
-      object_store: "${LOKI_OBJECT_STORE}"
+      object_store: s3
       schema: "${LOKI_SCHEMA_VERSION}"
       index:
         prefix: "${LOKI_INDEX_PREFIX}"
