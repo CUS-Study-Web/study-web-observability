@@ -1,0 +1,85 @@
+// Grafana Alloy configuration for cus-web (production FE logs only).
+// Secret LOKI_PUSH_PASSWORD is injected via /etc/alloy/alloy.env (not committed to git).
+
+local.file_match "fe_prod_nginx_logs" {
+  path_targets = [
+    {
+      "__path__" = "/var/log/nginx/fe-prod-access.log",
+      "host"     = "cus-web",
+      "env"      = "prod",
+      "service"  = "fe-nginx",
+      "log_type" = "access",
+    },
+    {
+      "__path__" = "/var/log/nginx/fe-prod-error.log",
+      "host"     = "cus-web",
+      "env"      = "prod",
+      "service"  = "fe-nginx",
+      "log_type" = "error",
+    },
+  ]
+}
+
+loki.source.file "fe_prod_nginx" {
+  targets    = local.file_match.fe_prod_nginx_logs.targets
+  forward_to = [loki.write.cus_be.receiver]
+}
+
+// Keep only the study-web-fe production container stream; drop duplicate podman lines and staging.
+loki.relabel "fe_prod_journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    regex         = "^study-web-fe$"
+    action        = "keep"
+  }
+
+  rule {
+    target_label = "host"
+    replacement  = "cus-web"
+  }
+
+  rule {
+    target_label = "env"
+    replacement  = "prod"
+  }
+
+  rule {
+    target_label = "service"
+    replacement  = "study-web-fe"
+  }
+
+  rule {
+    target_label = "log_type"
+    replacement  = "container"
+  }
+}
+
+loki.source.journal "fe_prod_container" {
+  path          = "/var/log/journal"
+  relabel_rules = loki.relabel.fe_prod_journal.rules
+  forward_to    = [loki.write.cus_be.receiver]
+}
+
+loki.write "cus_be" {
+  endpoint {
+    url            = "http://116.118.6.22/loki/api/v1/push"
+    batch_wait     = "1s"
+    batch_size     = "512KiB"
+    remote_timeout = "10s"
+
+    basic_auth {
+      username = "alloy"
+      password = sys.env("LOKI_PUSH_PASSWORD")
+    }
+
+    min_backoff_period = "1s"
+    max_backoff_period = "5m"
+  }
+
+  wal {
+    enabled         = true
+    max_segment_age = "1h"
+  }
+}
